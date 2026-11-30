@@ -1,9 +1,12 @@
 import { prisma } from "@/lib/prisma";
 import { STATUS_CONFIG } from "@/lib/constants";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import QRCode from "qrcode";
+
+const ADMIN_COOKIE_NAME = "campus_lf_admin";
 
 interface ItemPageProps {
   params: Promise<{ id: string }>;
@@ -21,6 +24,9 @@ function maskContact(contact: string): string {
 
 export default async function ItemDetailPage(props: ItemPageProps) {
   const params = await props.params;
+  const cookieStore = await cookies();
+  const isAdmin = cookieStore.get(ADMIN_COOKIE_NAME)?.value === "1";
+
   const item = await prisma.item.findUnique({
     where: { id: params.id },
   });
@@ -43,6 +49,9 @@ export default async function ItemDetailPage(props: ItemPageProps) {
 
   async function toggleStatus(formData: FormData) {
     "use server";
+    const store = await cookies();
+    if (store.get(ADMIN_COOKIE_NAME)?.value !== "1") return;
+
     const newStatus = formData.get("status") as string;
     await prisma.item.update({
       where: { id: params.id },
@@ -54,6 +63,9 @@ export default async function ItemDetailPage(props: ItemPageProps) {
 
   async function deleteItem() {
     "use server";
+    const store = await cookies();
+    if (store.get(ADMIN_COOKIE_NAME)?.value !== "1") return;
+
     await prisma.item.delete({
       where: { id: params.id },
     });
@@ -76,36 +88,40 @@ export default async function ItemDetailPage(props: ItemPageProps) {
           </Link>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <form action={toggleStatus}>
-              {item.status !== "RESOLVED" ? (
-                <button
-                  type="submit"
-                  name="status"
-                  value="RESOLVED"
-                  className="text-xs bg-[#F3F5F7] hover:bg-[#DCE3E9] text-[#344054] font-medium px-3 py-2 rounded-md border border-[#DCE3E9] transition-colors cursor-pointer"
-                >
-                  Als erledigt markieren
-                </button>
-              ) : (
-                <button
-                  type="submit"
-                  name="status"
-                  value="LOST"
-                  className="text-xs bg-[#F3F5F7] hover:bg-[#DCE3E9] text-[#344054] font-medium px-3 py-2 rounded-md border border-[#DCE3E9] transition-colors cursor-pointer"
-                >
-                  Fall wieder öffnen
-                </button>
-              )}
-            </form>
+            {isAdmin && (
+              <>
+                <form action={toggleStatus}>
+                  {item.status !== "RESOLVED" ? (
+                    <button
+                      type="submit"
+                      name="status"
+                      value="RESOLVED"
+                      className="text-xs bg-[#F3F5F7] hover:bg-[#DCE3E9] text-[#344054] font-medium px-3 py-2 rounded-md border border-[#DCE3E9] transition-colors cursor-pointer"
+                    >
+                      Als erledigt markieren
+                    </button>
+                  ) : (
+                    <button
+                      type="submit"
+                      name="status"
+                      value="LOST"
+                      className="text-xs bg-[#F3F5F7] hover:bg-[#DCE3E9] text-[#344054] font-medium px-3 py-2 rounded-md border border-[#DCE3E9] transition-colors cursor-pointer"
+                    >
+                      Fall wieder öffnen
+                    </button>
+                  )}
+                </form>
 
-            <form action={deleteItem}>
-              <button
-                type="submit"
-                className="text-xs bg-red-50 hover:bg-red-100 text-red-700 font-medium px-3 py-2 rounded-md border border-red-200 transition-colors cursor-pointer"
-              >
-                Meldung löschen
-              </button>
-            </form>
+                <form action={deleteItem}>
+                  <button
+                    type="submit"
+                    className="text-xs bg-red-50 hover:bg-red-100 text-red-700 font-medium px-3 py-2 rounded-md border border-red-200 transition-colors cursor-pointer"
+                  >
+                    Meldung löschen
+                  </button>
+                </form>
+              </>
+            )}
 
             <span className="hidden sm:inline-block text-xs bg-[#173653] text-white font-medium px-3.5 py-2 rounded-md">
               Drucken mit Strg + P

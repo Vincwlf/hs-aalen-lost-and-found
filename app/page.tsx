@@ -1,7 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { CATEGORIES, STATUS_CONFIG } from "@/lib/constants";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import Link from "next/link";
+
+const ADMIN_COOKIE_NAME = "campus_lf_admin";
 
 interface PageProps {
   searchParams: Promise<{ q?: string; status?: string; category?: string }>;
@@ -46,6 +49,9 @@ export default async function Home({ searchParams }: PageProps) {
   const filterStatus = resolvedParams.status || "";
   const filterCategory = resolvedParams.category || "";
 
+  const cookieStore = await cookies();
+  const isAdmin = cookieStore.get(ADMIN_COOKIE_NAME)?.value === "1";
+
   const [items, totalLost, totalFound] = await Promise.all([
     prisma.item.findMany({
       where: {
@@ -73,6 +79,9 @@ export default async function Home({ searchParams }: PageProps) {
 
   async function updateStatus(formData: FormData) {
     "use server";
+    const store = await cookies();
+    if (store.get(ADMIN_COOKIE_NAME)?.value !== "1") return;
+
     const id = formData.get("id") as string;
     const status = formData.get("status") as string;
     if (!id || !status) return;
@@ -84,6 +93,21 @@ export default async function Home({ searchParams }: PageProps) {
 
     revalidatePath("/");
     revalidatePath(`/item/${id}`);
+  }
+
+  async function deleteItem(formData: FormData) {
+    "use server";
+    const store = await cookies();
+    if (store.get(ADMIN_COOKIE_NAME)?.value !== "1") return;
+
+    const id = formData.get("id") as string;
+    if (!id) return;
+
+    await prisma.item.delete({
+      where: { id },
+    });
+
+    revalidatePath("/");
   }
 
   const hasActiveFilters = Boolean(query || filterStatus || filterCategory);
@@ -132,7 +156,15 @@ export default async function Home({ searchParams }: PageProps) {
             </div>
           </Link>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            {isAdmin && (
+              <Link
+                href="/admin"
+                className="text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-md hover:bg-emerald-100 transition-colors"
+              >
+                Admin aktiv
+              </Link>
+            )}
             <Link
               href="/neu"
               className="bg-[#173653] hover:bg-[#122a40] text-white text-xs font-semibold px-4 py-2.5 rounded-md shadow-2xs transition-all inline-flex items-center gap-2"
@@ -435,7 +467,7 @@ export default async function Home({ searchParams }: PageProps) {
                     </div>
                   </div>
 
-                  <div className="px-5 py-3 border-t border-[#DCE3E9] bg-[#F3F5F7]/50 flex items-center justify-between">
+                  <div className="px-5 py-3 border-t border-[#DCE3E9] bg-[#F3F5F7]/50 flex items-center justify-between gap-2">
                     <Link
                       href={`/item/${item.id}`}
                       className="text-xs font-bold text-[#173653] hover:underline inline-flex items-center gap-1.5"
@@ -446,28 +478,42 @@ export default async function Home({ searchParams }: PageProps) {
                       <span>Aushang & QR</span>
                     </Link>
 
-                    <form action={updateStatus}>
-                      <input type="hidden" name="id" value={item.id} />
-                      {item.status !== "RESOLVED" ? (
-                        <button
-                          type="submit"
-                          name="status"
-                          value="RESOLVED"
-                          className="text-[11px] font-medium text-[#526477] hover:text-[#173653] transition-colors cursor-pointer"
-                        >
-                          ✓ Als erledigt markieren
-                        </button>
-                      ) : (
-                        <button
-                          type="submit"
-                          name="status"
-                          value="LOST"
-                          className="text-[11px] font-medium text-[#526477] hover:text-[#173653] transition-colors cursor-pointer"
-                        >
-                          ↺ Wieder öffnen
-                        </button>
-                      )}
-                    </form>
+                    {isAdmin && (
+                      <div className="flex items-center gap-3">
+                        <form action={updateStatus}>
+                          <input type="hidden" name="id" value={item.id} />
+                          {item.status !== "RESOLVED" ? (
+                            <button
+                              type="submit"
+                              name="status"
+                              value="RESOLVED"
+                              className="text-[11px] font-medium text-[#526477] hover:text-[#173653] transition-colors cursor-pointer"
+                            >
+                              ✓ Als erledigt markieren
+                            </button>
+                          ) : (
+                            <button
+                              type="submit"
+                              name="status"
+                              value="LOST"
+                              className="text-[11px] font-medium text-[#526477] hover:text-[#173653] transition-colors cursor-pointer"
+                            >
+                              ↺ Wieder öffnen
+                            </button>
+                          )}
+                        </form>
+
+                        <form action={deleteItem}>
+                          <input type="hidden" name="id" value={item.id} />
+                          <button
+                            type="submit"
+                            className="text-[11px] font-semibold text-red-700 hover:underline transition-colors cursor-pointer"
+                          >
+                            Löschen
+                          </button>
+                        </form>
+                      </div>
+                    )}
                   </div>
                 </article>
               );
@@ -524,8 +570,8 @@ export default async function Home({ searchParams }: PageProps) {
               Datenschutz
             </Link>
             <span>•</span>
-            <Link href="/impressum" className="hover:text-[#173653] hover:underline transition-colors">
-              Kontakt
+            <Link href="/admin" className="hover:text-[#173653] hover:underline transition-colors">
+              {isAdmin ? "Admin aktiv" : "Admin"}
             </Link>
           </div>
         </div>
