@@ -1,12 +1,22 @@
-import { PrismaClient } from "@prisma/client";
+﻿import { PrismaClient } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { connection } from "next/server";
 import Link from "next/link";
 import { CATEGORIES, CAMPUS_LOCATIONS } from "@/lib/constants";
 
 const prisma = new PrismaClient();
 
 export default async function NewItemPage() {
+  // Sorgt dafür, dass Next.js 16 die Uhrzeit dynamisch beim Seitenaufruf berechnet
+  await connection();
+
+  // Aktuelles Datum & Uhrzeit auf 15-Minuten-Schritte (viertelstündlich) runden
+  const now = new Date();
+  const minutes = Math.floor(now.getMinutes() / 15) * 15;
+  now.setMinutes(minutes - now.getTimezoneOffset(), 0, 0);
+  const defaultDateTime = now.toISOString().slice(0, 16);
+
   async function createItem(formData: FormData) {
     "use server";
 
@@ -212,6 +222,7 @@ export default async function NewItemPage() {
                   type="datetime-local"
                   id="incidentDate"
                   name="incidentDate"
+                  defaultValue={defaultDateTime}
                   step={900}
                   required
                   className="w-full rounded-md border border-[#DCE3E9] px-3.5 py-2 text-sm text-[#102438] focus:border-[#0f2b46] focus:outline-none"
