@@ -222,13 +222,16 @@ export default async function ItemDetailPage(props: ItemPageProps) {
           </div>
 
           {/* Abreißzettel für das Schwarze Brett */}
-          <div className="pt-6 border-t-2 border-dashed border-[#DCE3E9]">
+          <div className="pt-6 border-t border-[#DCE3E9]">
             <p className="text-center text-[11px] font-bold uppercase tracking-widest text-[#526477] mb-4">
               Abreißzettel für Aushänge am Schwarzen Brett
             </p>
-            <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-dashed divide-[#DCE3E9] border border-dashed border-[#DCE3E9] rounded-sm">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {[1, 2, 3, 4].map((tab) => (
-                <div key={tab} className="p-3 flex flex-col items-center text-center space-y-1.5">
+                <div
+                  key={tab}
+                  className="p-3 border border-dashed border-[#526477]/70 rounded-sm flex flex-col items-center text-center space-y-1.5 bg-white"
+                >
                   <span className="text-[10px] font-bold text-[#173653] line-clamp-1">
                     {item.title}
                   </span>
