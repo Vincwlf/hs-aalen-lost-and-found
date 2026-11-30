@@ -117,9 +117,10 @@ export default async function Home({ searchParams }: PageProps) {
       <header className="bg-white border-b border-[#DCE3E9] sticky top-0 z-30 shadow-[0_1px_2px_rgba(23,54,83,0.03)]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3.5 group">
-            <div className="w-10 h-10 bg-[#173653] group-hover:bg-[#122a40] transition-colors text-white flex flex-col items-center justify-center rounded shrink-0 shadow-2xs">
-              <span className="text-[9px] font-medium tracking-widest leading-none text-white/80">CAMPUS</span>
-              <span className="text-[14px] font-extrabold leading-none mt-0.5 tracking-tight">LF</span>
+            <div className="w-10 h-10 bg-[#173653] group-hover:bg-[#122a40] transition-colors text-white flex items-center justify-center rounded shrink-0 shadow-2xs">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
             </div>
             <div className="pl-3.5 border-l border-[#DCE3E9]">
               <span className="font-bold text-base tracking-tight text-[#173653] block leading-none">

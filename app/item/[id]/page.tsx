@@ -1,12 +1,22 @@
 import { prisma } from "@/lib/prisma";
 import { STATUS_CONFIG } from "@/lib/constants";
 import { revalidatePath } from "next/cache";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import QRCode from "qrcode";
 
 interface ItemPageProps {
   params: Promise<{ id: string }>;
+}
+
+function maskContact(contact: string): string {
+  const trimmed = contact.trim();
+  if (trimmed.includes("@")) {
+    const [local, domain] = trimmed.split("@");
+    const visible = local.slice(0, 2);
+    return `${visible}***@${domain} (geschützt)`;
+  }
+  return `${trimmed.slice(0, 3)}*** (geschützt)`;
 }
 
 export default async function ItemDetailPage(props: ItemPageProps) {
@@ -19,7 +29,9 @@ export default async function ItemDetailPage(props: ItemPageProps) {
     notFound();
   }
 
-  const itemUrl = `http://localhost:3000/item/${item.id}`;
+  const baseUrl =
+    process.env.NEXT_PUBLIC_BASE_URL || "https://hs-aalen-lost-and-found.vercel.app";
+  const itemUrl = `${baseUrl}/item/${item.id}`;
   const qrDataUrl = await QRCode.toDataURL(itemUrl, {
     width: 240,
     margin: 1,
@@ -40,13 +52,22 @@ export default async function ItemDetailPage(props: ItemPageProps) {
     revalidatePath("/");
   }
 
+  async function deleteItem() {
+    "use server";
+    await prisma.item.delete({
+      where: { id: params.id },
+    });
+    revalidatePath("/");
+    redirect("/");
+  }
+
   const statusCfg = STATUS_CONFIG[item.status] || STATUS_CONFIG.LOST;
 
   return (
     <div className="min-h-screen bg-[#F3F5F7] print:bg-white text-[#344054]">
       {/* Header (wird beim Drucken ausgeblendet) */}
       <header className="bg-white border-b border-[#DCE3E9] print:hidden">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
           <Link
             href="/"
             className="text-xs font-semibold text-[#173653] hover:underline inline-flex items-center gap-1.5"
@@ -54,14 +75,14 @@ export default async function ItemDetailPage(props: ItemPageProps) {
             <span>← Zurück zur Übersicht</span>
           </Link>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <form action={toggleStatus}>
               {item.status !== "RESOLVED" ? (
                 <button
                   type="submit"
                   name="status"
                   value="RESOLVED"
-                  className="text-xs bg-[#F3F5F7] hover:bg-[#DCE3E9] text-[#344054] font-medium px-3.5 py-2 rounded-md border border-[#DCE3E9] transition-colors"
+                  className="text-xs bg-[#F3F5F7] hover:bg-[#DCE3E9] text-[#344054] font-medium px-3 py-2 rounded-md border border-[#DCE3E9] transition-colors cursor-pointer"
                 >
                   Als erledigt markieren
                 </button>
@@ -70,14 +91,23 @@ export default async function ItemDetailPage(props: ItemPageProps) {
                   type="submit"
                   name="status"
                   value="LOST"
-                  className="text-xs bg-[#F3F5F7] hover:bg-[#DCE3E9] text-[#344054] font-medium px-3.5 py-2 rounded-md border border-[#DCE3E9] transition-colors"
+                  className="text-xs bg-[#F3F5F7] hover:bg-[#DCE3E9] text-[#344054] font-medium px-3 py-2 rounded-md border border-[#DCE3E9] transition-colors cursor-pointer"
                 >
                   Fall wieder öffnen
                 </button>
               )}
             </form>
 
-            <span className="text-xs bg-[#173653] text-white font-medium px-3.5 py-2 rounded-md">
+            <form action={deleteItem}>
+              <button
+                type="submit"
+                className="text-xs bg-red-50 hover:bg-red-100 text-red-700 font-medium px-3 py-2 rounded-md border border-red-200 transition-colors cursor-pointer"
+              >
+                Meldung löschen
+              </button>
+            </form>
+
+            <span className="hidden sm:inline-block text-xs bg-[#173653] text-white font-medium px-3.5 py-2 rounded-md">
               Drucken mit Strg + P
             </span>
           </div>
@@ -90,7 +120,7 @@ export default async function ItemDetailPage(props: ItemPageProps) {
           {/* Kopfbereich des Aushangs */}
           <div className="text-center border-b border-[#DCE3E9] pb-6 space-y-2">
             <p className="text-xs font-bold uppercase tracking-widest text-[#526477]">
-              Hochschule Aalen • Zentrales Campus-Fundbüro
+              Campus Lost & Found • Digitales Fundbüro (Studienprojekt)
             </p>
             <div className="pt-1">
               <span
@@ -151,14 +181,16 @@ export default async function ItemDetailPage(props: ItemPageProps) {
                 </div>
               )}
 
-              {item.contact && (
-                <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#526477] block">
-                    Kontakt für Rückfragen
-                  </span>
-                  <p className="font-semibold text-[#173653] mt-0.5">{item.contact}</p>
-                </div>
-              )}
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#526477] block">
+                  Kontakt für Rückfragen
+                </span>
+                <p className="font-semibold text-[#173653] mt-0.5">
+                  {item.contact
+                    ? maskContact(item.contact)
+                    : "Über QR-Code / Fundbüro-Infothek"}
+                </p>
+              </div>
             </div>
 
             <div className="sm:col-span-2 flex flex-col items-center justify-center border border-[#DCE3E9] rounded-md p-4 bg-[#F3F5F7]/50">
@@ -192,7 +224,7 @@ export default async function ItemDetailPage(props: ItemPageProps) {
                     alt="Mini-QR"
                     className="w-20 h-20 object-contain"
                   />
-                  <span className="text-[9px] text-[#526477]">Fundbüro HS AA</span>
+                  <span className="text-[9px] text-[#526477]">Campus Fundbüro</span>
                 </div>
               ))}
             </div>
