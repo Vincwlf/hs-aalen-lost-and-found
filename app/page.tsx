@@ -103,9 +103,9 @@ export default async function Home({ searchParams }: PageProps) {
       <div className="bg-[#173653] text-white text-[11px] px-4 sm:px-6 py-2 border-b border-white/10">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="font-bold tracking-wider uppercase">Hochschule Aalen</span>
+            <span className="font-bold tracking-wider uppercase">Studentisches Projekt</span>
             <span className="text-white/40">•</span>
-            <span className="text-white/80">Technik und Wirtschaft</span>
+            <span className="text-white/80">Digitales Campus-Fundbüro (Prototyp)</span>
           </div>
           <span className="text-white/80 hidden sm:inline">
             Campus Beethovenstraße • Burren • Waldcampus
@@ -118,15 +118,15 @@ export default async function Home({ searchParams }: PageProps) {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3.5 group">
             <div className="w-10 h-10 bg-[#173653] group-hover:bg-[#122a40] transition-colors text-white flex flex-col items-center justify-center rounded shrink-0 shadow-2xs">
-              <span className="text-[9px] font-medium tracking-widest leading-none text-white/80">HS</span>
-              <span className="text-[14px] font-extrabold leading-none mt-0.5 tracking-tight">AA</span>
+              <span className="text-[9px] font-medium tracking-widest leading-none text-white/80">CAMPUS</span>
+              <span className="text-[14px] font-extrabold leading-none mt-0.5 tracking-tight">LF</span>
             </div>
             <div className="pl-3.5 border-l border-[#DCE3E9]">
               <span className="font-bold text-base tracking-tight text-[#173653] block leading-none">
-                Hochschule Aalen
+                Campus Lost & Found
               </span>
               <span className="text-[11px] font-semibold text-[#526477] uppercase tracking-widest block mt-1">
-                Digitales Fundbüro
+                Digitales Fundbüro (Demo)
               </span>
             </div>
           </Link>
@@ -152,13 +152,13 @@ export default async function Home({ searchParams }: PageProps) {
             <div className="space-y-2 max-w-2xl">
               <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#526477]">
                 <span className="w-2 h-0.5 bg-[#173653]"></span>
-                <span>Zentraler Studierenden- & Gebäudeservice</span>
+                <span>Studentische Konzeptstudie • Lehrveranstaltungsprojekt</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold text-[#173653] tracking-tight">
                 Verloren & Gefunden auf dem Campus
               </h1>
               <p className="text-sm text-[#526477] leading-relaxed">
-                Durchsuche aktuelle Fund- und Verlustmeldungen aller Hochschulgebäude oder erstelle direkt einen druckfertigen Aushang mit QR-Code.
+                Durchsuche aktuelle Test-Meldungen aller Campusgebäude oder erstelle direkt einen druckfertigen Aushang mit QR-Code.
               </p>
             </div>
 
@@ -342,7 +342,7 @@ export default async function Home({ searchParams }: PageProps) {
               Keine passenden Meldungen gefunden
             </p>
             <p className="text-xs text-[#526477] max-w-md mx-auto leading-relaxed">
-              Für deine aktuelle Filterauswahl liegen keine Einträge vor. Setze die Filter zurück oder erfasse direkt eine neue Meldung.
+              Für deine aktuelle Filterauswahl liegen keine Einträge vor. Setze die Filter zurück oder erfasse direkt eine neue Test-Meldung.
             </p>
             <div className="pt-2 flex items-center justify-center gap-3">
               {hasActiveFilters && (
@@ -480,19 +480,19 @@ export default async function Home({ searchParams }: PageProps) {
         <div className="bg-white border border-[#DCE3E9] rounded-md p-6 sm:p-8 shadow-[0_1px_3px_rgba(23,54,83,0.03)] grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
           <div className="md:col-span-2 space-y-2">
             <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#173653] bg-[#F3F5F7] px-2.5 py-1 rounded">
-              <span>📍 Physische Abgabe & Zentrale</span>
+              <span>📍 Konzeptbeispiel • Physische Abgabe</span>
             </div>
             <h3 className="font-bold text-lg text-[#173653]">
               Gegenstand im Fundbüro abgeben?
             </h3>
             <p className="text-xs sm:text-sm text-[#526477] leading-relaxed">
-              Haben Sie auf dem Campus einen Gegenstand gefunden? Sie können diesen persönlich während der Servicezeiten beim zentralen Studierendenservice oder an der jeweiligen Gebäude-Infothek abgeben.
+              Im regulären Hochschulbetrieb könnten gefundene Gegenstände persönlich während der Servicezeiten beim Studierendenservice oder an der Gebäude-Infothek abgegeben werden.
             </p>
           </div>
 
           <div className="flex flex-col items-start md:items-end justify-center border-t md:border-t-0 md:border-l border-[#DCE3E9] pt-4 md:pt-0 md:pl-6 space-y-2">
             <div className="text-xs text-[#344054] space-y-1 text-left md:text-right">
-              <p className="font-semibold text-[#173653]">Öffnungszeiten:</p>
+              <p className="font-semibold text-[#173653]">Beispiel-Servicezeiten:</p>
               <p className="text-[#526477]">Mo – Do: 09:00 – 15:00 Uhr</p>
               <p className="text-[#526477]">Fr: 09:00 – 13:00 Uhr</p>
             </div>
@@ -500,7 +500,7 @@ export default async function Home({ searchParams }: PageProps) {
               href="/neu"
               className="text-xs font-semibold text-[#173653] hover:underline pt-1 inline-flex items-center gap-1"
             >
-              <span>Online-Meldung erstellen</span>
+              <span>Test-Meldung erstellen</span>
               <span>→</span>
             </Link>
           </div>
@@ -511,21 +511,21 @@ export default async function Home({ searchParams }: PageProps) {
       <footer className="border-t border-[#DCE3E9] bg-white py-8 mt-8 text-xs text-[#526477]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="space-y-1 text-center sm:text-left">
-            <p className="font-bold text-[#173653]">Hochschule Aalen – Technik und Wirtschaft</p>
-            <p className="text-[#526477]">Digitales Campus-Fundbüro • Bereit für die künftige Hochschulintegration</p>
+            <p className="font-bold text-[#173653]">Digitales Campus-Fundbüro • Studentischer Prototyp</p>
+            <p className="text-[#526477]">Nicht-kommerzielles Studienprojekt (kein offizielles Angebot der Hochschule Aalen)</p>
           </div>
           <div className="flex items-center gap-4 text-[#526477]">
-            <span className="hover:text-[#173653] transition-colors cursor-default">
+            <Link href="/impressum" className="hover:text-[#173653] hover:underline transition-colors">
               Impressum
-            </span>
+            </Link>
             <span>•</span>
-            <span className="hover:text-[#173653] transition-colors cursor-default">
+            <Link href="/impressum" className="hover:text-[#173653] hover:underline transition-colors">
               Datenschutz
-            </span>
+            </Link>
             <span>•</span>
-            <span className="hover:text-[#173653] transition-colors cursor-default">
+            <Link href="/impressum" className="hover:text-[#173653] hover:underline transition-colors">
               Kontakt
-            </span>
+            </Link>
           </div>
         </div>
       </footer>

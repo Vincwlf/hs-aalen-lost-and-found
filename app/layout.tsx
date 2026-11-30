@@ -9,9 +9,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Digitales Fundbüro | Hochschule Aalen",
+  title: "Digitales Campus-Fundbüro | Studentischer Prototyp",
   description:
-    "Zentrales Verzeichnis für Fundstücke und Verlustmeldungen an den Standorten Beethovenstraße, Burren und Waldcampus.",
+    "Nicht-kommerzieller studentischer Prototyp für ein digitales Campus-Fundbüro im Rahmen einer Lehrveranstaltung.",
 };
 
 export default function RootLayout({
@@ -22,6 +22,16 @@ export default function RootLayout({
   return (
     <html lang="de">
       <body className={`${inter.className} bg-[#F3F5F7] text-[#344054] antialiased selection:bg-[#173653] selection:text-white`}>
+        <div className="bg-amber-50 border-b border-amber-200 text-amber-950 px-4 py-2 text-center text-xs sm:text-sm">
+          <strong>Studentischer Prototyp:</strong> Nicht-kommerzielles Studienprojekt – kein offizielles Angebot der Hochschule Aalen. Bitte nur{" "}
+          <strong>fiktive Testdaten</strong> eingeben.{" "}
+          <a
+            href="/impressum"
+            className="underline font-semibold hover:text-amber-800 ml-1"
+          >
+            Info & Datenschutz
+          </a>
+        </div>
         {children}
       </body>
     </html>
