@@ -46,7 +46,8 @@ const CategoryIcons: Record<string, React.ReactNode> = {
 export default async function Home({ searchParams }: PageProps) {
   const resolvedParams = await searchParams;
   const query = (resolvedParams.q || "").trim();
-  const filterStatus = resolvedParams.status || "";
+  const rawStatus = resolvedParams.status || "";
+  const filterStatus = rawStatus === "LOST" || rawStatus === "FOUND" ? rawStatus : "";
   const filterCategory = resolvedParams.category || "";
 
   const cookieStore = await cookies();
@@ -55,6 +56,8 @@ export default async function Home({ searchParams }: PageProps) {
   const [items, totalLost, totalFound] = await Promise.all([
     prisma.item.findMany({
       where: {
+        approved: true,
+        status: filterStatus ? filterStatus : { in: ["LOST", "FOUND"] },
         AND: [
           query
             ? {
@@ -67,14 +70,13 @@ export default async function Home({ searchParams }: PageProps) {
                 ],
               }
             : {},
-          filterStatus ? { status: filterStatus } : {},
           filterCategory ? { category: filterCategory } : {},
         ],
       },
       orderBy: { createdAt: "desc" },
     }),
-    prisma.item.count({ where: { status: "LOST" } }),
-    prisma.item.count({ where: { status: "FOUND" } }),
+    prisma.item.count({ where: { approved: true, status: "LOST" } }),
+    prisma.item.count({ where: { approved: true, status: "FOUND" } }),
   ]);
 
   async function updateStatus(formData: FormData) {
@@ -92,6 +94,7 @@ export default async function Home({ searchParams }: PageProps) {
     });
 
     revalidatePath("/");
+    revalidatePath("/admin");
     revalidatePath(`/item/${id}`);
   }
 
@@ -108,6 +111,7 @@ export default async function Home({ searchParams }: PageProps) {
     });
 
     revalidatePath("/");
+    revalidatePath("/admin");
   }
 
   const hasActiveFilters = Boolean(query || filterStatus || filterCategory);
@@ -162,7 +166,7 @@ export default async function Home({ searchParams }: PageProps) {
                 href="/admin"
                 className="text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-md hover:bg-emerald-100 transition-colors"
               >
-                Admin aktiv
+                Admin-Verwaltung
               </Link>
             )}
             <Link
@@ -191,7 +195,7 @@ export default async function Home({ searchParams }: PageProps) {
                 Verloren & Gefunden auf dem Campus
               </h1>
               <p className="text-sm text-[#526477] leading-relaxed">
-                Durchsuche aktuelle Test-Meldungen aller Campusgebäude oder erstelle direkt einen druckfertigen Aushang mit QR-Code.
+                Durchsuche aktuelle geprüfte Test-Meldungen aller Campusgebäude oder erstelle direkt einen druckfertigen Aushang mit QR-Code.
               </p>
             </div>
 
@@ -263,7 +267,7 @@ export default async function Home({ searchParams }: PageProps) {
                     : "text-[#526477] hover:text-[#344054]"
                 }`}
               >
-                Alle
+                Alle aktiven
               </Link>
               <Link
                 href={buildFilterUrl({
@@ -294,21 +298,6 @@ export default async function Home({ searchParams }: PageProps) {
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                 Gefunden
-              </Link>
-              <Link
-                href={buildFilterUrl({
-                  q: query,
-                  status: filterStatus === "RESOLVED" ? "" : "RESOLVED",
-                  category: filterCategory,
-                })}
-                className={`text-xs px-3 py-1.5 rounded transition-all inline-flex items-center gap-1.5 ${
-                  filterStatus === "RESOLVED"
-                    ? "bg-white text-[#173653] font-semibold shadow-2xs"
-                    : "text-[#526477] hover:text-[#344054]"
-                }`}
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#526477]" />
-                Erledigt
               </Link>
             </div>
           </div>
@@ -357,7 +346,7 @@ export default async function Home({ searchParams }: PageProps) {
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-5">
         <div className="flex items-center justify-between">
           <h2 className="text-xs font-bold uppercase tracking-wider text-[#526477]">
-            {items.length} {items.length === 1 ? "Eintrag gelistet" : "Einträge gelistet"}
+            {items.length} {items.length === 1 ? "aktiver Eintrag gelistet" : "aktive Einträge gelistet"}
           </h2>
           <span className="text-xs text-[#526477]">
             Sortiert nach aktuellsten Meldungen
@@ -375,7 +364,7 @@ export default async function Home({ searchParams }: PageProps) {
               Keine passenden Meldungen gefunden
             </p>
             <p className="text-xs text-[#526477] max-w-md mx-auto leading-relaxed">
-              Für deine aktuelle Filterauswahl liegen keine Einträge vor. Setze die Filter zurück oder erfasse direkt eine neue Test-Meldung.
+              Für deine aktuelle Filterauswahl liegen keine freigegebenen Einträge vor. Setze die Filter zurück oder erfasse direkt eine neue Test-Meldung.
             </p>
             <div className="pt-2 flex items-center justify-center gap-3">
               {hasActiveFilters && (
@@ -413,6 +402,14 @@ export default async function Home({ searchParams }: PageProps) {
                 >
                   <div>
                     <div className={`h-1 w-full ${topBarColor}`} />
+
+                    {item.imageUrl && (
+                      <img
+                        src={item.imageUrl}
+                        alt={item.title}
+                        className="h-44 w-full object-cover border-b border-[#DCE3E9]"
+                      />
+                    )}
 
                     <div className="p-5 space-y-3.5">
                       <div className="flex items-center justify-between">
@@ -482,25 +479,14 @@ export default async function Home({ searchParams }: PageProps) {
                       <div className="flex items-center gap-3">
                         <form action={updateStatus}>
                           <input type="hidden" name="id" value={item.id} />
-                          {item.status !== "RESOLVED" ? (
-                            <button
-                              type="submit"
-                              name="status"
-                              value="RESOLVED"
-                              className="text-[11px] font-medium text-[#526477] hover:text-[#173653] transition-colors cursor-pointer"
-                            >
-                              ✓ Als erledigt markieren
-                            </button>
-                          ) : (
-                            <button
-                              type="submit"
-                              name="status"
-                              value="LOST"
-                              className="text-[11px] font-medium text-[#526477] hover:text-[#173653] transition-colors cursor-pointer"
-                            >
-                              ↺ Wieder öffnen
-                            </button>
-                          )}
+                          <button
+                            type="submit"
+                            name="status"
+                            value="RETURNED"
+                            className="text-[11px] font-medium text-[#526477] hover:text-[#173653] transition-colors cursor-pointer"
+                          >
+                            ✓ Als abgeholt archivieren
+                          </button>
                         </form>
 
                         <form action={deleteItem}>

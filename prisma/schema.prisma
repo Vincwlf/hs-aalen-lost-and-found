@@ -16,7 +16,9 @@ model Item {
   room          String?
   incidentDate  DateTime @default(now())
   secretFeature String?
-  status        String   @default("LOST") // "LOST", "FOUND", "RESOLVED"
+  status        String   @default("LOST") // "LOST", "FOUND", "RETURNED", "ARCHIVED"
+  approved      Boolean  @default(false)  // Quality Gate: erst nach Admin-Freigabe öffentlich
+  internalNote  String?                   // Optionaler interner Übergabe-Vermerk (nur Admin)
   contact       String?
   imageUrl      String?
   createdAt     DateTime @default(now())

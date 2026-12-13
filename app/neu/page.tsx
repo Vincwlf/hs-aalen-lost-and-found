@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { connection } from "next/server";
 import Link from "next/link";
 import { CATEGORIES, CAMPUS_LOCATIONS } from "@/lib/constants";
+import { ImageUploadField } from "@/components/ImageUploadField";
 
 export default async function NewItemPage() {
   await connection();
@@ -25,10 +26,12 @@ export default async function NewItemPage() {
     const description = (formData.get("description") as string)?.trim() || null;
     const secretFeature = (formData.get("secretFeature") as string)?.trim() || null;
     const contact = (formData.get("contact") as string)?.trim() || null;
+    const imageUrl = (formData.get("imageUrl") as string)?.trim() || null;
 
     const newItem = await prisma.item.create({
       data: {
         status,
+        approved: false, // Quality Gate: landet zuerst in der Admin-Prüfung
         title,
         category,
         location,
@@ -37,16 +40,17 @@ export default async function NewItemPage() {
         description,
         secretFeature,
         contact,
+        imageUrl,
       },
     });
 
     revalidatePath("/");
+    revalidatePath("/admin");
     redirect(`/item/${newItem.id}`);
   }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F3F5F7] text-[#344054]">
-      {/* 1. Oberer Campus-Balken (identisch zur Startseite) */}
       <div className="bg-[#173653] text-white text-[11px] px-4 sm:px-6 py-2 border-b border-white/10">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -60,7 +64,6 @@ export default async function NewItemPage() {
         </div>
       </div>
 
-      {/* 2. Einheitlicher Header mit Lupen-Icon */}
       <header className="bg-white border-b border-[#DCE3E9] sticky top-0 z-30 shadow-[0_1px_2px_rgba(23,54,83,0.03)]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3.5 group">
@@ -88,7 +91,6 @@ export default async function NewItemPage() {
         </div>
       </header>
 
-      {/* 3. Formular-Karte */}
       <main className="flex-1 py-10 px-4">
         <div className="max-w-2xl mx-auto bg-white rounded-md shadow-[0_1px_3px_rgba(23,54,83,0.04)] border border-[#DCE3E9] p-6 md:p-8">
           <div className="mb-6 pb-4 border-b border-[#DCE3E9]">
@@ -99,40 +101,27 @@ export default async function NewItemPage() {
               Fund- oder Verlustfall melden
             </h1>
             <p className="text-xs text-[#526477]">
-              Trage die Details ein. Nach dem Speichern wird sofort ein druckfertiger DIN-A4-Aushang mit QR-Code und Abreißzetteln generiert.
+              Neue Meldungen werden zur Qualitätssicherung kurz im Admin-Bereich geprüft, bevor sie öffentlich auf der Startseite erscheinen.
             </p>
           </div>
 
           <form action={createItem} className="space-y-5">
-            {/* Art der Meldung */}
             <div>
               <label className="block text-xs font-semibold text-[#173653] mb-2">
                 Art der Meldung *
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <label className="flex items-center justify-center p-3 border border-[#DCE3E9] rounded-md cursor-pointer hover:bg-[#F3F5F7] has-[:checked]:border-[#173653] has-[:checked]:bg-[#173653]/5 has-[:checked]:text-[#173653] has-[:checked]:font-semibold transition text-sm">
-                  <input
-                    type="radio"
-                    name="status"
-                    value="FOUND"
-                    defaultChecked
-                    className="mr-2 accent-[#173653]"
-                  />
+                  <input type="radio" name="status" value="FOUND" defaultChecked className="mr-2 accent-[#173653]" />
                   Gefunden
                 </label>
                 <label className="flex items-center justify-center p-3 border border-[#DCE3E9] rounded-md cursor-pointer hover:bg-[#F3F5F7] has-[:checked]:border-[#173653] has-[:checked]:bg-[#173653]/5 has-[:checked]:text-[#173653] has-[:checked]:font-semibold transition text-sm">
-                  <input
-                    type="radio"
-                    name="status"
-                    value="LOST"
-                    className="mr-2 accent-[#173653]"
-                  />
+                  <input type="radio" name="status" value="LOST" className="mr-2 accent-[#173653]" />
                   Verloren
                 </label>
               </div>
             </div>
 
-            {/* Gegenstand / Bezeichnung */}
             <div>
               <label htmlFor="title" className="block text-xs font-semibold text-[#173653] mb-1">
                 Gegenstand / Bezeichnung *
@@ -147,7 +136,6 @@ export default async function NewItemPage() {
               />
             </div>
 
-            {/* Kategorie & Campus / Gebäude */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="category" className="block text-xs font-semibold text-[#173653] mb-1">
@@ -160,13 +148,9 @@ export default async function NewItemPage() {
                   defaultValue=""
                   className="w-full rounded-md border border-[#DCE3E9] px-3.5 py-2 text-sm text-[#344054] bg-white focus:border-[#173653] focus:outline-none"
                 >
-                  <option value="" disabled>
-                    Bitte wählen...
-                  </option>
+                  <option value="" disabled>Bitte wählen...</option>
                   {CATEGORIES.map((category) => (
-                    <option key={category} value={category}>
-                      {category}
-                    </option>
+                    <option key={category} value={category}>{category}</option>
                   ))}
                 </select>
               </div>
@@ -182,15 +166,11 @@ export default async function NewItemPage() {
                   defaultValue=""
                   className="w-full rounded-md border border-[#DCE3E9] px-3.5 py-2 text-sm text-[#344054] bg-white focus:border-[#173653] focus:outline-none"
                 >
-                  <option value="" disabled>
-                    Gebäude wählen...
-                  </option>
+                  <option value="" disabled>Gebäude wählen...</option>
                   {CAMPUS_LOCATIONS.map((group) => (
                     <optgroup key={group.group} label={group.group}>
                       {group.items.map((item) => (
-                        <option key={item} value={item}>
-                          {item}
-                        </option>
+                        <option key={item} value={item}>{item}</option>
                       ))}
                     </optgroup>
                   ))}
@@ -198,7 +178,6 @@ export default async function NewItemPage() {
               </div>
             </div>
 
-            {/* Raum & Zeitpunkt */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="room" className="block text-xs font-semibold text-[#173653] mb-1">
@@ -229,7 +208,9 @@ export default async function NewItemPage() {
               </div>
             </div>
 
-            {/* Kontakt (optional & anonymisiert) */}
+            {/* NEU: Bild-Upload */}
+            <ImageUploadField />
+
             <div>
               <label htmlFor="contact" className="block text-xs font-semibold text-[#173653] mb-1">
                 Kontakt (Optional – E-Mail oder Telefon, bleibt geschützt)
@@ -246,7 +227,6 @@ export default async function NewItemPage() {
               </p>
             </div>
 
-            {/* Geheimes Prüfmerkmal */}
             <div>
               <label htmlFor="secretFeature" className="block text-xs font-semibold text-[#173653] mb-1">
                 Geheimes Prüfmerkmal (optional, wird nicht öffentlich abgedruckt)
@@ -260,7 +240,6 @@ export default async function NewItemPage() {
               />
             </div>
 
-            {/* Öffentliche Beschreibung */}
             <div>
               <label htmlFor="description" className="block text-xs font-semibold text-[#173653] mb-1">
                 Öffentliche Beschreibung
@@ -274,7 +253,6 @@ export default async function NewItemPage() {
               />
             </div>
 
-            {/* Buttons unten rechts */}
             <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#DCE3E9]">
               <Link
                 href="/"
@@ -286,14 +264,13 @@ export default async function NewItemPage() {
                 type="submit"
                 className="px-5 py-2.5 text-xs font-semibold text-white bg-[#173653] hover:bg-[#122a40] rounded-md transition cursor-pointer"
               >
-                Meldung speichern & Aushang erstellen
+                Meldung einreichen &amp; Aushang erstellen
               </button>
             </div>
           </form>
         </div>
       </main>
 
-      {/* Dezenter Footer */}
       <footer className="bg-white border-t border-[#DCE3E9] py-6 px-6 text-xs text-[#526477]">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
           <span>Digitales Campus-Fundbüro • Studentischer Prototyp</span>
